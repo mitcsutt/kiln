@@ -17,9 +17,14 @@
  * Set by the component, not a theme:
  *   --app-shell-header-size     the sticky header's measured height, on the shell; the sticky
  *                               offset reads it before --app-shell-header-height
+ *   --app-shell-bottom-bar-size the bottom bar's measured height (0 while it's hidden), on the
+ *                               shell, which pads its end by it so the bar never covers the end
+ *                               of Main or the footer
  *
- * The bottom bar is `position: sticky` as the grid's last row rather than `fixed`, so
- * nothing needs a magic padding to stop it covering the end of Main.
+ * The bottom bar is `position: fixed`, not sticky. A sticky bar is part of the scrolled
+ * document, so iOS rubber-band overscroll drags it with the page: up off the bottom edge past
+ * the end, down out of view past the top. A fixed bar stays put, and its background reaches the
+ * screen's bottom edge with the home indicator's inset inside it.
  */
 .shell {
   --app-shell-sticky-offset: 0px;
@@ -34,6 +39,7 @@
     'footer'
     'bottombar';
   min-block-size: 100dvh;
+  padding-block-end: var(--app-shell-bottom-bar-size, 0px);
 }
 
 .shell:has(> .header[data-sticky]) {
@@ -117,7 +123,8 @@
 
 .bottomBar {
   grid-area: bottombar;
-  position: sticky;
+  position: fixed;
+  inset-inline: 0;
   inset-block-end: 0;
   z-index: var(--z-sticky);
   min-inline-size: 0;
@@ -126,6 +133,13 @@
   background-color: var(--app-shell-header-bg, var(--color-canvas));
   background-image: var(--canvas-image);
   background-size: var(--canvas-image-size);
+}
+/*
+ * A static BottomNav pads for the home indicator itself, on its own surface down to the edge:
+ * padding here as well would lift it by the inset twice, over a strip of the bar's canvas.
+ */
+.bottomBar:has(> nav[data-position='static']) {
+  padding-block-end: 0;
 }
 
 /*
