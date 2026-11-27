@@ -56,8 +56,10 @@ export interface AppShellProps extends HTMLAttributes<HTMLDivElement> {
  *   the scroll, with less room on a phone, where the header and bottom bar already frame it. Lay
  *   the page out with `Page` inside a `Container`. Add `flush` when the page brings its own
  *   spacing, such as full-bleed `Section` bands, so Main adds none.
- * - **BottomBar** is pinned to the bottom of the viewport below `navBreakpoint`, and pads for the
- *   phone's home indicator.
+ * - **BottomBar** is pinned to the bottom of the viewport below `navBreakpoint`. It stays put
+ *   while the page scrolls, and when it bounces past either end, and its background reaches the
+ *   bottom edge of the screen with room for the phone's home indicator. The shell leaves room for
+ *   it, so it never covers the end of the page. Put a `BottomNav` inside with `position="static"`.
  *
  * ## Navigation hand-over
  *
@@ -203,14 +205,40 @@ export type AppShellBottomBarProps = HTMLAttributes<HTMLDivElement>
 
 /**
  * A region pinned to the bottom of the viewport on small screens and removed from the
- * shell's `navBreakpoint` up (default `lg`, 64em). Pads for the home indicator (`safe-area-inset-bottom`). Holds a
- * `BottomNav` or a single primary action.
+ * shell's `navBreakpoint` up (default `lg`, 64em). It stays put while the page scrolls or
+ * bounces, and its background reaches the bottom edge of the screen, padded for the home
+ * indicator (`safe-area-inset-bottom`). Holds a `BottomNav position="static"` or a single
+ * primary action.
+ *
+ * @privateRemarks
+ * Fixed, not sticky: iOS rubber-band overscroll moves a sticky bar with the document. Being
+ * fixed, it takes no room in the grid, so it keeps the shell's --app-shell-bottom-bar-size in
+ * step with its height (0 while hidden), and the shell pads its end by that much.
  */
 const BottomBar = forwardRef<HTMLDivElement, AppShellBottomBarProps>(function AppShellBottomBar(
   { className, ...rest },
   ref,
 ) {
-  return <div ref={ref} className={cx(styles.bottomBar, className)} {...rest} />
+  const bar = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = bar.current
+    const shell = el?.parentElement
+    if (!el || !shell) return
+    const measure = () => {
+      shell.style.setProperty(
+        '--app-shell-bottom-bar-size',
+        `${String(el.getBoundingClientRect().height)}px`,
+      )
+    }
+    measure()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    observer?.observe(el, { box: 'border-box' })
+    return () => {
+      observer?.disconnect()
+      shell.style.removeProperty('--app-shell-bottom-bar-size')
+    }
+  }, [])
+  return <div ref={useMergedRefs(ref, bar)} className={cx(styles.bottomBar, className)} {...rest} />
 })
 
 export const AppShell = Object.assign(AppShellRoot, { Header, Main, Sidebar, Footer, BottomBar })

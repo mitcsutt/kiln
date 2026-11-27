@@ -20,6 +20,7 @@ import { Grid } from '#components/layout/Grid'
 import { Divider } from '#components/layout/Divider'
 import { Button } from '#components/actions/Button'
 import { createIcon } from '#icons'
+import { must } from '#test/must'
 import {
   Bar,
   Body,
@@ -92,6 +93,8 @@ const trackerNav = ['Projects', 'Releases', 'Tasks', 'People']
  */
 export const HeaderAndBottomBar: Story = {
   args: { navBreakpoint: 'md' },
+  // The bottom bar is fixed to the viewport: a frame of its own keeps it to this story.
+  parameters: { docs: { story: { inline: false, height: '480px' } } },
   render: (args) => (
     <AppShell {...args}>
       <AppShell.Header>
@@ -200,6 +203,7 @@ const BillIcon = createIcon(
  * the same width; the `BottomNav` inside says `hideAbove="lg"` to match.
  */
 export const DashboardWithSidebar: Story = {
+  parameters: { docs: { story: { inline: false, height: '480px' } } },
   render: (args) => (
     <AppShell {...args}>
       <AppShell.Header>
@@ -478,6 +482,82 @@ export const AnchorBelowStickyHeader: Story = {
     await waitFor(() =>
       expect(target.getBoundingClientRect().top).toBeGreaterThanOrEqual(
         header.getBoundingClientRect().bottom - 1,
+      ),
+    )
+    window.scrollTo(0, 0)
+  },
+}
+
+const crossings = Array.from(
+  { length: 30 },
+  (_, i) =>
+    `${String(6 + Math.floor(i / 3)).padStart(2, '0')}:${['05', '25', '45'][i % 3] ?? '05'} Harbour Square to Kelso Bay`,
+)
+
+/**
+ * A long page with a `BottomNav` in the bottom bar, on a phone. The bar is fixed to the bottom of
+ * the viewport, so it doesn't move as the page scrolls or bounces past either end, and the shell
+ * leaves room for it, so the footer still ends above it. The nav pads for the home indicator on
+ * its own surface, and the bar adds no second inset.
+ */
+export const BottomBarStaysPinned: Story = {
+  args: { navBreakpoint: 'md' },
+  parameters: { docs: { story: { inline: false, height: '480px' } } },
+  // A phone's width, where the bar shows, in the browser tests as in the toolbar.
+  globals: { viewport: { value: 'mobile2' } },
+  render: (args) => (
+    <AppShell {...args}>
+      <AppShell.Header>
+        <Container width="full">
+          <Wordmark>Bayline</Wordmark>
+        </Container>
+      </AppShell.Header>
+      <AppShell.Main>
+        <Container width="text">
+          <Stack gap={4}>
+            <Title level={1} size="xl">
+              Crossings today
+            </Title>
+            {crossings.map((crossing) => (
+              <Text key={crossing}>{crossing}</Text>
+            ))}
+          </Stack>
+        </Container>
+      </AppShell.Main>
+      <AppShell.Footer>
+        <Container width="full">Last boat back leaves Kelso Bay at 23:10.</Container>
+      </AppShell.Footer>
+      <AppShell.BottomBar>
+        <BottomNav position="static" hideAbove="md" label="Main">
+          {SECTIONS.map((section, index) => (
+            <BottomNav.Item
+              key={section}
+              href={`#${section.toLowerCase()}`}
+              icon={ICONS[index]}
+              label={section}
+              active={index === 0}
+            />
+          ))}
+        </BottomNav>
+      </AppShell.BottomBar>
+    </AppShell>
+  ),
+  play: async ({ canvas }) => {
+    const nav = canvas.getByRole('navigation', { name: 'Main' })
+    const bar = must(nav.parentElement, 'the bottom bar')
+    const footer = canvas.getByRole('contentinfo')
+    await expect(getComputedStyle(bar).position).toBe('fixed')
+    await expect(getComputedStyle(bar).paddingBlockEnd).toBe('0px')
+    const pinned = () =>
+      expect(Math.abs(bar.getBoundingClientRect().bottom - window.innerHeight)).toBeLessThan(1)
+    await pinned()
+    window.scrollTo(0, document.documentElement.scrollHeight)
+    await waitFor(() => expect(window.scrollY).toBeGreaterThan(0))
+    await pinned()
+    // The shell pads its end by the bar's height, so the footer scrolls clear of it.
+    await waitFor(() =>
+      expect(footer.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        bar.getBoundingClientRect().top + 1,
       ),
     )
     window.scrollTo(0, 0)

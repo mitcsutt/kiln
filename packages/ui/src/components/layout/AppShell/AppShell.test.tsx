@@ -105,4 +105,31 @@ describe('AppShell', () => {
     height.mockRestore()
     root.style.scrollPaddingBlockStart = ''
   })
+
+  it('reserves the bottom bar height on the shell, and clears it when the bar goes', () => {
+    const height = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue({ height: 84 } as DOMRect)
+    const { container, rerender } = render(<Frame />)
+    const shell = must(container.firstElementChild as HTMLElement | null, 'the shell')
+    expect(shell.style.getPropertyValue('--app-shell-bottom-bar-size')).toBe('84px')
+
+    rerender(
+      <AppShell>
+        <AppShell.Main>Open tasks</AppShell.Main>
+      </AppShell>,
+    )
+    expect(shell.style.getPropertyValue('--app-shell-bottom-bar-size')).toBe('')
+    height.mockRestore()
+  })
+
+  it('forwards the bottom bar ref', () => {
+    const ref = { current: null as HTMLDivElement | null }
+    render(
+      <AppShell>
+        <AppShell.BottomBar ref={ref}>Tabs</AppShell.BottomBar>
+      </AppShell>,
+    )
+    expect(ref.current).toHaveTextContent('Tabs')
+  })
 })

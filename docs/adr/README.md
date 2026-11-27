@@ -57,5 +57,6 @@ Each record captures one decision: the context, what was decided, and what follo
 | [0051](0051-grid-items-fit-content.md)                  | Grid items fit their content; drags stay in the grid         | Accepted                                                   |
 | [0052](0052-focus-takes-the-themes-hue.md)              | Focus takes the theme's own hue                              | Accepted                                                   |
 | [0053](0053-ledger-graphite-and-ruling.md)              | Ledger: graphite and ruling, with ink actions                | Accepted                                                   |
+| [0054](0054-bottom-bar-is-fixed.md)                     | AppShell's bottom bar is fixed, not sticky                   | Accepted                                                   |
 
 New records use the next number and the same headings: Status, Context, Decision, Consequences.
