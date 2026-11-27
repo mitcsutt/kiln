@@ -1,0 +1,86 @@
+/*
+ * Component tokens:
+ *   --pull-to-refresh-hold   how far the content stays down while refreshing, which is also the
+ *                            indicator's height (default calc(var(--control-md) + var(--space-4)))
+ *   --pull-to-refresh-ink    the indicator's glyph and label (default var(--color-ink-muted))
+ *
+ * Set by the component on the root while a finger is down, through the CSSOM (so a strict
+ * style-src CSP allows it), and removed when it lifts:
+ *   --_pull       how far the content has followed the finger
+ *   --_progress   0 to 1, how close the pull is to arming
+ *
+ * The content has no transform while idle, so a position: fixed descendant keeps the viewport
+ * as its containing block.
+ */
+.root {
+  --_pull: 0px;
+  --_progress: 0;
+  --_hold: var(--pull-to-refresh-hold, calc(var(--control-md) + var(--space-4)));
+
+  position: relative;
+}
+
+.root[data-state='refreshing'] {
+  --_pull: var(--_hold);
+  --_progress: 1;
+}
+
+.content {
+  transition: transform var(--dur-2) var(--ease-out);
+}
+.root:not([data-state='idle']) > .content {
+  transform: translateY(var(--_pull));
+}
+
+/* Sits just above the content's top edge, so it rides down into the gap the pull opens. */
+.indicator {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  block-size: var(--_hold);
+  color: var(--pull-to-refresh-ink, var(--color-ink-muted));
+  font-size: var(--text-sm);
+  font-weight: var(--label-weight);
+  letter-spacing: var(--label-tracking);
+  text-transform: var(--label-transform);
+  opacity: var(--_progress);
+  transform: translateY(calc(var(--_pull) - 100%));
+  pointer-events: none;
+  transition:
+    opacity var(--dur-2) var(--ease-out),
+    transform var(--dur-2) var(--ease-out);
+}
+.root[data-state='idle'] > .indicator {
+  visibility: hidden;
+}
+
+.glyph {
+  flex: none;
+  font-size: var(--text-md);
+}
+
+.arrow {
+  transition: transform var(--dur-2) var(--ease-out);
+}
+.root[data-state='armed'] .arrow {
+  transform: rotate(180deg);
+}
+
+/* While the finger is down, everything follows it exactly. */
+.root[data-dragging] > .content,
+.root[data-dragging] > .indicator {
+  transition: none;
+}
+
+/* Under reduced motion nothing slides: the content still follows the finger, then moves into place. */
+@media (prefers-reduced-motion: reduce) {
+  .content,
+  .indicator,
+  .arrow {
+    transition: none;
+  }
+}
