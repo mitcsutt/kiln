@@ -3,7 +3,7 @@
     {
       "name": "Base stylesheet (styles.css)",
       "file": "dist/styles.css",
-      "budget": 38500
+      "budget": 39000
     },
     {
       "name": "Preset: monograph.css",
@@ -150,10 +150,17 @@
       "budget": 3000
     },
     {
+      "name": "import { PullToRefresh }",
+      "import": "{ PullToRefresh }",
+      "from": "dist/index.js",
+      "isolatedTo": "dist/components/layout/PullToRefresh/PullToRefresh.js",
+      "budget": 2000
+    },
+    {
       "name": "Everything (import *)",
       "import": "* as kiln",
       "from": "dist/index.js",
-      "budget": 68000
+      "budget": 69500
     }
   ]
 }
