@@ -32,6 +32,26 @@ describe('Dialog', () => {
     expect(screen.getByRole('heading', { name: 'Delete invoice?' })).toBeInTheDocument()
   })
 
+  it('locks page scroll without injecting a <style> element', async () => {
+    // A strict CSP (style-src 'self', no 'unsafe-inline') blocks runtime <style> tags.
+    const added: Node[] = []
+    const observer = new MutationObserver((records) => {
+      for (const record of records) added.push(...record.addedNodes)
+    })
+    observer.observe(document, { childList: true, subtree: true })
+    render(<DeleteInvoice />)
+    await userEvent.click(screen.getByRole('button', { name: 'Delete invoice' }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    observer.disconnect()
+    expect(added.filter((node) => node.nodeName === 'STYLE')).toEqual([])
+    expect(document.querySelector('style')).toBeNull()
+    expect(document.documentElement.style.overflow).toBe('hidden')
+    expect(document.body.style.overflow).toBe('hidden')
+    await userEvent.keyboard('{Escape}')
+    expect(document.documentElement.style.overflow).toBe('')
+    expect(document.body.style.overflow).toBe('')
+  })
+
   it('closes on Escape and returns focus to the trigger', async () => {
     const onOpenChange = vi.fn()
     render(<DeleteInvoice onOpenChange={onOpenChange} />)
