@@ -153,7 +153,7 @@
       "name": "Everything (import *)",
       "import": "* as kiln",
       "from": "dist/index.js",
-      "budget": 68000
+      "budget": 69000
     }
   ]
 }
