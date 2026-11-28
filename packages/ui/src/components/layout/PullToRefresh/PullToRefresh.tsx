@@ -54,6 +54,20 @@ function scrolledAway(from: Element): boolean {
 }
 
 /**
+ * True when the touch starts on a control that handles touch itself, below `root`: a slider, or
+ * anything whose `touch-action` rules out panning down, like a drag handle.
+ */
+function handlesTouch(from: Element, root: Element): boolean {
+  const view = from.ownerDocument.defaultView
+  for (let el: Element | null = from; el && el !== root; el = el.parentElement) {
+    if (el.matches('input[type="range"], [role="slider"]')) return true
+    const action = view?.getComputedStyle(el).getPropertyValue('touch-action') ?? ''
+    if (action && !/auto|manipulation|pan-y/.test(action)) return true
+  }
+  return false
+}
+
+/**
  * Refreshes a screen when it's pulled down from the top, with an indicator that says how far to
  * pull and then that it's refreshing.
  *
@@ -63,6 +77,10 @@ function scrolledAway(from: Element): boolean {
  * pulls the content down behind an indicator. Let go past the point where it arms and
  * `onRefresh` runs; the content stays down and the indicator shows the refreshing state until
  * the promise settles. Any other touch scrolls as usual.
+ *
+ * A touch on a control that handles touch itself never pulls: a slider, anything with a
+ * `touch-action` that rules out panning down (a kiln-dnd `DragHandle` or `GridLayout` item),
+ * or a drag that cancels the touch's moves once it starts (a kiln-dnd item after its press).
  *
  * It's a touch gesture, so give every other way of using the app a way to refresh too: a
  * refresh button, or refreshing when the app comes back into view. Pass `refreshing` while that
@@ -158,7 +176,7 @@ export const PullToRefresh = forwardRef<HTMLDivElement, PullToRefreshProps>(func
       const touch = event.touches[0]
       const target = event.target instanceof Element ? event.target : el
       if (event.touches.length !== 1 || !touch || latest.current.blocked) return
-      if (scrolledAway(target)) return
+      if (scrolledAway(target) || handlesTouch(target, el)) return
       startX = touch.clientX
       startY = touch.clientY
       phase = 'pending'
@@ -167,7 +185,8 @@ export const PullToRefresh = forwardRef<HTMLDivElement, PullToRefreshProps>(func
     const onMove = (event: TouchEvent) => {
       if (phase === 'none') return
       const touch = event.touches[0]
-      if (event.touches.length !== 1 || !touch || latest.current.blocked) {
+      const claimed = event.defaultPrevented && !armed
+      if (event.touches.length !== 1 || !touch || latest.current.blocked || claimed) {
         stop()
         return
       }
