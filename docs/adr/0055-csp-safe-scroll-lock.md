@@ -1,4 +1,4 @@
-# 0054. Modal overlays lock scroll without a runtime style element
+# 0055. Modal overlays lock scroll without a runtime style element
 
 - **Status:** Accepted
 - **Date:** 2026-11-28
