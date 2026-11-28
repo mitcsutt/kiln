@@ -140,6 +140,73 @@ describe('PullToRefresh', () => {
     expect(root).toHaveAttribute('data-state', 'idle')
   })
 
+  it('does not pull from a control that handles touch itself', () => {
+    // jsdom drops `touch-action`, so read each element's from a data attribute instead.
+    const computed = window.getComputedStyle.bind(window)
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => {
+      const style = computed(el)
+      const action = el instanceof HTMLElement ? (el.dataset.touchAction ?? 'auto') : 'auto'
+      return new Proxy(style, {
+        get: (target, key) =>
+          key === 'getPropertyValue'
+            ? (name: string) => (name === 'touch-action' ? action : target.getPropertyValue(name))
+            : (Reflect.get(target, key) as unknown),
+      })
+    })
+    const onRefresh = vi.fn(() => Promise.resolve())
+    render(
+      <PullToRefresh onRefresh={onRefresh} data-testid="ptr">
+        <div data-touch-action="none">
+          <span>Grip</span>
+        </div>
+        <div data-touch-action="pan-x">Carousel</div>
+        <div role="slider" aria-valuenow={40} tabIndex={0}>
+          Thumb
+        </div>
+        <input type="range" aria-label="Target temperature" />
+        <div data-touch-action="pan-y">Column</div>
+      </PullToRefresh>,
+    )
+    const root = screen.getByTestId('ptr')
+    for (const target of [
+      screen.getByText('Grip'),
+      screen.getByText('Carousel'),
+      screen.getByText('Thumb'),
+      screen.getByLabelText('Target temperature'),
+    ]) {
+      expect(pull(target, 400)).toEqual([false])
+      expect(root).toHaveAttribute('data-state', 'idle')
+      fireEvent.touchEnd(target, { touches: [] })
+    }
+    expect(onRefresh).not.toHaveBeenCalled()
+    expect(pull(screen.getByText('Column'), 400)).toEqual([true])
+    expect(root).toHaveAttribute('data-state', 'armed')
+  })
+
+  it('lets go of a pull that a nested drag claims before it arms', () => {
+    const { root, target, onRefresh } = setup()
+    let dragging = false
+    target.addEventListener(
+      'touchmove',
+      (event) => {
+        if (dragging) event.preventDefault()
+      },
+      { passive: false },
+    )
+    pull(target, 140)
+    expect(root).toHaveAttribute('data-state', 'pulling')
+    dragging = true
+    fireEvent.touchMove(target, at(400))
+    expect(root).toHaveAttribute('data-state', 'idle')
+    expect(root.style.getPropertyValue('--_pull')).toBe('')
+    fireEvent.touchEnd(target, { touches: [] })
+    expect(onRefresh).not.toHaveBeenCalled()
+
+    dragging = true
+    expect(pull(target, 400)).toEqual([true])
+    expect(root).toHaveAttribute('data-state', 'idle')
+  })
+
   it('stops a pull when a second finger lands', () => {
     const { root, target } = setup()
     pull(target, 400)
