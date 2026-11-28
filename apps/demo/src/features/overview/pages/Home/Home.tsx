@@ -66,7 +66,7 @@ export function Home({ data }: { data: HomeData }) {
   const places = data.workshops.reduce((sum, w) => sum + w.spaces, 0)
   const booked = data.workshops.reduce((sum, w) => sum + w.booked, 0)
   return (
-    <PullToRefresh onRefresh={() => router.invalidate()}>
+    <PullToRefresh onRefresh={() => router.invalidate({ sync: true })}>
       <Page>
         <PageHeader
           kicker={`Morning, ${CURRENT_USER.name.split(' ')[0] ?? ''}`}
