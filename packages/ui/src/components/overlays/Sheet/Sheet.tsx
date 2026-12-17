@@ -7,13 +7,8 @@ import {
 } from 'react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { cx } from '#utils/cx'
-import {
-  PortalAnchorContext,
-  composeRefs,
-  usePortalAnchor,
-  usePortalAnchorRef,
-  usePortalTheme,
-} from '#components/overlays/usePortalTheme'
+import { composeRefs, usePortalAnchor, usePortalTheme } from '#components/overlays/usePortalTheme'
+import { ModalOverlay, ModalRoot } from '#components/overlays/ModalOverlay'
 import { OverlayClose } from '#components/overlays/OverlayClose'
 import styles from './Sheet.module.css'
 
@@ -47,12 +42,7 @@ export type SheetProps = ComponentPropsWithoutRef<typeof DialogPrimitive.Root>
  * </Sheet>
  */
 function SheetRoot(props: SheetProps) {
-  const anchor = usePortalAnchorRef()
-  return (
-    <PortalAnchorContext.Provider value={anchor}>
-      <DialogPrimitive.Root {...props} />
-    </PortalAnchorContext.Provider>
-  )
+  return <ModalRoot {...props} />
 }
 
 export type SheetTriggerProps = ComponentPropsWithoutRef<typeof DialogPrimitive.Trigger>
@@ -63,14 +53,6 @@ const SheetTrigger = forwardRef<ComponentRef<typeof DialogPrimitive.Trigger>, Sh
     return <DialogPrimitive.Trigger ref={composeRefs(ref, anchor)} {...props} />
   },
 )
-
-const Overlay = forwardRef<HTMLDivElement, { container?: HTMLElement | null }>(function Overlay(
-  { container },
-  ref,
-) {
-  const theme = usePortalTheme(container)
-  return <DialogPrimitive.Overlay ref={ref} className={styles.overlay} {...theme} />
-})
 
 export interface SheetContentProps extends Omit<
   ComponentPropsWithoutRef<typeof DialogPrimitive.Content>,
@@ -154,7 +136,7 @@ const SheetContent = forwardRef<HTMLDivElement, SheetContentProps>(function Shee
 ) {
   return (
     <DialogPrimitive.Portal container={container} forceMount={forceMount}>
-      <Overlay container={container} />
+      <ModalOverlay className={styles.overlay} container={container} />
       <ContentInner ref={ref} container={container} forceMount={forceMount} {...rest} />
     </DialogPrimitive.Portal>
   )

@@ -7,13 +7,8 @@ import {
 } from 'react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { cx } from '#utils/cx'
-import {
-  PortalAnchorContext,
-  composeRefs,
-  usePortalAnchor,
-  usePortalAnchorRef,
-  usePortalTheme,
-} from '#components/overlays/usePortalTheme'
+import { composeRefs, usePortalAnchor, usePortalTheme } from '#components/overlays/usePortalTheme'
+import { ModalOverlay, ModalRoot } from '#components/overlays/ModalOverlay'
 import { OverlayClose } from '#components/overlays/OverlayClose'
 import styles from './Dialog.module.css'
 
@@ -47,12 +42,7 @@ export type DialogProps = ComponentPropsWithoutRef<typeof DialogPrimitive.Root>
  * </Dialog>
  */
 function DialogRoot(props: DialogProps) {
-  const anchor = usePortalAnchorRef()
-  return (
-    <PortalAnchorContext.Provider value={anchor}>
-      <DialogPrimitive.Root {...props} />
-    </PortalAnchorContext.Provider>
-  )
+  return <ModalRoot {...props} />
 }
 
 export type DialogTriggerProps = ComponentPropsWithoutRef<typeof DialogPrimitive.Trigger>
@@ -64,15 +54,6 @@ const DialogTrigger = forwardRef<ComponentRef<typeof DialogPrimitive.Trigger>, D
     return <DialogPrimitive.Trigger ref={composeRefs(ref, anchor)} {...props} />
   },
 )
-
-/* Rendered inside the Portal so they mount on open and read the theme at that moment. */
-const Overlay = forwardRef<HTMLDivElement, { container?: HTMLElement | null }>(function Overlay(
-  { container },
-  ref,
-) {
-  const theme = usePortalTheme(container)
-  return <DialogPrimitive.Overlay ref={ref} className={styles.overlay} {...theme} />
-})
 
 export interface DialogContentProps extends Omit<
   ComponentPropsWithoutRef<typeof DialogPrimitive.Content>,
@@ -145,7 +126,7 @@ const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(function Di
 ) {
   return (
     <DialogPrimitive.Portal container={container} forceMount={forceMount}>
-      <Overlay container={container} />
+      <ModalOverlay className={styles.overlay} container={container} />
       <ContentInner ref={ref} container={container} forceMount={forceMount} {...rest} />
     </DialogPrimitive.Portal>
   )

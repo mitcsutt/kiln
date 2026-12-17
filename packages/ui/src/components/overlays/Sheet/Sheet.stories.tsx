@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { Amount, Button, DataList, Sheet, Stack } from '@mitcsutt/kiln-ui'
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test'
 import { storyRoot } from '#components/_story/storyRoot'
+import { must } from '#test/must'
 import { Muted, Row, Stage, Strong } from '#components/overlays/_story/StoryKit'
 import type { SheetContentProps } from './Sheet'
 
@@ -77,6 +78,40 @@ export const Playground: Story = {
     await userEvent.click(within(sheet).getByRole('button', { name: 'Done' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     await expect(trigger).toHaveFocus()
+  },
+}
+
+/**
+ * The page behind an open sheet can't scroll, and the lock injects no `<style>` element, so it
+ * holds under a Content Security Policy of `style-src 'self'` without `'unsafe-inline'`.
+ */
+export const ScrollLock: Story = {
+  render: (args) => <YourOrder {...args} />,
+  play: async ({ canvasElement }) => {
+    const added: Node[] = []
+    const observer = new MutationObserver((records) => {
+      for (const record of records) added.push(...record.addedNodes)
+    })
+    observer.observe(document, { childList: true, subtree: true })
+    const trigger = within(storyRoot(canvasElement)).getByRole('button', { name: 'Your order' })
+    await userEvent.click(trigger)
+    await screen.findByRole('dialog', { name: 'Your order' })
+    observer.disconnect()
+    await expect(added.filter((node) => node.nodeName === 'STYLE')).toEqual([])
+    await expect(document.documentElement.style.overflow).toBe('hidden')
+    await expect(document.body.style.overflow).toBe('hidden')
+    // A wheel over the scrim is cancelled, so nothing behind it scrolls.
+    const scrim = must(
+      document.querySelector('div[data-state="open"]:not([role="dialog"])'),
+      'the scrim',
+    )
+    const wheel = new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 400 })
+    scrim.dispatchEvent(wheel)
+    await expect(wheel.defaultPrevented).toBe(true)
+    await userEvent.keyboard('{Escape}')
+    // Released once the scrim's exit animation ends and it unmounts.
+    await waitFor(() => expect(document.documentElement.style.overflow).toBe(''))
+    await expect(document.body.style.overflow).toBe('')
   },
 }
 

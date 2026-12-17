@@ -12,6 +12,8 @@
 .overlay {
   position: fixed;
   inset: 0;
+  /* The open dialog turns pointer events off on <body>; the scrim takes taps to close it. */
+  pointer-events: auto;
   z-index: var(--z-overlay);
   background: var(--color-scrim);
 }

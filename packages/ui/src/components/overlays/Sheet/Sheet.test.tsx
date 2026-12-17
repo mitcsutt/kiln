@@ -76,6 +76,26 @@ describe('Sheet', () => {
     expect(sheet.querySelector('[aria-hidden="true"]')).toBeInTheDocument()
   })
 
+  it('locks page scroll without injecting a <style> element', async () => {
+    // A strict CSP (style-src 'self', no 'unsafe-inline') blocks runtime <style> tags.
+    const added: Node[] = []
+    const observer = new MutationObserver((records) => {
+      for (const record of records) added.push(...record.addedNodes)
+    })
+    observer.observe(document, { childList: true, subtree: true })
+    render(<YourOrder side="bottom" />)
+    await userEvent.click(screen.getByRole('button', { name: 'Your order' }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    observer.disconnect()
+    expect(added.filter((node) => node.nodeName === 'STYLE')).toEqual([])
+    expect(document.querySelector('style')).toBeNull()
+    expect(document.documentElement.style.overflow).toBe('hidden')
+    expect(document.body.style.overflow).toBe('hidden')
+    await userEvent.keyboard('{Escape}')
+    expect(document.documentElement.style.overflow).toBe('')
+    expect(document.body.style.overflow).toBe('')
+  })
+
   it('renders no handle when no breakpoint is bottom', async () => {
     render(<YourOrder side={{ base: 'right', lg: 'left' }} />)
     await userEvent.click(screen.getByRole('button', { name: 'Your order' }))
