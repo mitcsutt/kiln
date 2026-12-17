@@ -141,7 +141,7 @@ export function FlushMain() {
 - **Header** is sticky by default (`sticky={false}` to scroll it away). While it sticks, in-page links and `scrollIntoView` land just below it, whatever its height. Put a `Container` and an `Inline` inside.
 - **Sidebar** appears from `navBreakpoint` up. It sits at the start of the main region (`side="end"` for the other side) on the sunken surface, a step quieter than the page, scrolls on its own, and stays below the header. Put a vertical `NavLinks` inside.
 - **Main** is the `<main>` landmark and the skip link's target. It pads the top and the end of the page, so content never starts under the header's rule or ends flush with the bottom of the scroll, with less room on a phone, where the header and bottom bar already frame it. Lay the page out with `Page` inside a `Container`. Add `flush` when the page brings its own spacing, such as full-bleed `Section` bands, so Main adds none.
-- **BottomBar** is pinned to the bottom of the viewport below `navBreakpoint`, and pads for the phone's home indicator.
+- **BottomBar** is pinned to the bottom of the viewport below `navBreakpoint`. It stays put while the page scrolls, and when it bounces past either end, and its background reaches the bottom edge of the screen with room for the phone's home indicator. The shell leaves room for it, so it never covers the end of the page. Put a `BottomNav` inside with `position="static"`.
 
 ## Navigation hand-over
 
