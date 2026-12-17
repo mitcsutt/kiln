@@ -1,5 +1,16 @@
 # @mitcsutt/kiln-ui
 
+## 0.12.0
+
+### Minor Changes
+
+- 8f33d43: Add `PullToRefresh`, which refreshes a screen when it's pulled down from the top. Wrap the content inside `AppShell.Main` and pass `onRefresh` a function that returns a promise: the indicator says how far to pull, then shows the refreshing state until the promise settles. The gesture uses touch events and transforms rather than the browser's own overscroll, so it works in a Home Screen app and inside a scroll container with `overscroll-behavior: none`, and it adds no `<style>` tags, so a strict CSP allows it. A touch on a slider, a drag handle or anything else with a `touch-action` that rules out panning down, or a drag that has started, never pulls. Pass `refreshing` to show the same state, and the same screen reader announcement, from a refresh button or a sync the app starts itself.
+
+### Patch Changes
+
+- 452499e: `AppShell.BottomBar` stays put on iPhone, in Safari and as a Home Screen app. It was sticky, so rubber-band overscroll dragged it with the page: it slid out of view past the top and rode up with the end of the page past the bottom. It's now fixed to the bottom of the viewport, with its background reaching the bottom edge of the screen, and the shell pads its end by the bar's measured height, so the bar still never covers the end of Main or the footer. A `BottomNav position="static"` inside it no longer gets the home indicator's inset twice, which lifted the nav off the bottom edge over a strip of the bar's canvas.
+- 93a07c9: `Sheet` and `Dialog` lock page scroll without injecting a `<style>` element, so they work under a Content Security Policy of `style-src 'self'` without `'unsafe-inline'`. Before, opening one logged a CSP violation, because Radix's scroll lock adds a runtime stylesheet. The lock now sets only inline style properties on `<html>` and `<body>`, which CSP allows, and still makes room for the removed scrollbar. Wheel and touch moves on the scrim are cancelled, so the page stays put whether the document or an app shell's content region is the scroller.
+
 ## 0.11.0
 
 ### Minor Changes
