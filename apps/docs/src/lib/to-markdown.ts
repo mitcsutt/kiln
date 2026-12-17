@@ -15,8 +15,8 @@ export function outsideCode(markdown: string, edit: (text: string) => string): s
     .join('')
 }
 
-function cell(text: string): string {
-  return text.replace(/\|/g, '\\|').replace(/\n+/g, ' ')
+export function cell(text: string): string {
+  return text.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n+/g, ' ')
 }
 
 export function apiMarkdown(entry: ApiEntry): string {

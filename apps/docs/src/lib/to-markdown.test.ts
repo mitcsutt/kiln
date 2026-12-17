@@ -1,4 +1,4 @@
-import { decisionsMarkdown } from './to-markdown'
+import { apiMarkdown, cell, decisionsMarkdown } from './to-markdown'
 
 describe('decisionsMarkdown', () => {
   it('numbers the two choices and marks the chosen one', () => {
@@ -46,5 +46,25 @@ describe('decisionsMarkdown', () => {
     expect(decisionsMarkdown(processed)).toBe(
       '**1. One** (chosen)\n\n```ts\nconst a = 1\n```\n\n\n```mdx\n<Choice title="Kept">\n```',
     )
+  })
+})
+
+describe('cell', () => {
+  it('escapes backslashes before pipes so a trailing backslash cannot unescape the pipe', () => {
+    expect(cell('a|b')).toBe('a\\|b')
+    expect(cell('a\\|b')).toBe('a\\\\\\|b')
+    expect(cell('C:\\dir\\')).toBe('C:\\\\dir\\\\')
+  })
+
+  it('renders backslashes and pipes as one table cell', () => {
+    const markdown = apiMarkdown({
+      name: 'Thing',
+      package: 'x',
+      file: 'x',
+      kind: 'component',
+      description: '',
+      props: [{ name: 'p', type: 'string', description: 'a\\|b\nc' }],
+    } as never)
+    expect(markdown).toContain('| `p` | `string` |  | a\\\\\\|b c |')
   })
 })
