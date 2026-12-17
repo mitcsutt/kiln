@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FormDateRangeField } from '#components/fields/FormDateRangeField'
 import { defaultFields } from '#components/fields/defaultFields'
 import { kit } from '#kit/defaultKit'
@@ -140,7 +140,14 @@ describe('FormDateRangeField', () => {
     expect(group).not.toHaveAttribute('timezone')
   })
 
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('picks the range from one calendar and submits both ends', async () => {
+    // An empty range opens the calendar on today's month, so pin today inside the min/max window.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 9, 15, 12))
     const { form, user, container } = renderForm(
       (f) => (
         <f.AppField name="trip">
